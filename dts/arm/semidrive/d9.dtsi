@@ -83,5 +83,20 @@
 			syscnt-frequency = <3000000>;
 			status = "disabled";
 		};
+
+		/*
+		 * EtherCAT NIC = Synopsys DWC ENET-QOS. The dual-port plan uses
+		 * ENET_QOS2 for the R5/EtherCAT side (ENET_QOS1 stays with Linux).
+		 * AP-view APB_ENET_QOS2_BASE = 0x306a0000 -> R5-view 0xf06a0000.
+		 * TODO(HW): confirm the QOS2 IRQ (GIC_SPI), PHY address, and that
+		 * the safety domain owns ENET2 (SCR). IRQ below is a placeholder.
+		 */
+		eqos0: ethernet@f06a0000 {
+			compatible = "semidrive,d9-eqos";
+			reg = <0xf06a0000 0x3000>;
+			interrupts = <GIC_SPI 100 IRQ_TYPE_LEVEL IRQ_DEFAULT_PRIORITY>;
+			phy-addr = <0>;
+			status = "disabled";
+		};
 	};
 };

@@ -1,0 +1,24 @@
+# Copyright (c) 2026 ICP project
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  SemiDrive D9 Synopsys DesignWare ENET-QOS (DWC EQOS) Gigabit MAC, used as a
+  raw EtherCAT network device (the master claims it via the ecdev interface).
+
+compatible: "semidrive,d9-eqos"
+
+include: base.yaml
+
+properties:
+  reg:
+    required: true
+    description: MAC register block base + size.
+
+  interrupts:
+    required: true
+    description: EQOS combined SBD interrupt.
+
+  phy-addr:
+    type: int
+    default: 0
+    description: MDIO address of the PHY (board specific).
