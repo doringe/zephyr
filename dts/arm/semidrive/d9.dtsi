@@ -1,0 +1,87 @@
+/*
+ * Copyright (c) 2026 ICP project
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * SemiDrive D9 (D9340) base SoC devicetree.
+ *
+ * NOTE: every reg/interrupt value below marked TODO(SSDK) is a PLACEHOLDER
+ * mirrored from a generic Cortex-R layout so the port links. They must be
+ * replaced with the real D9 values from the SemiDrive SSDK (boards/d9340_ref
+ * linker script + board.h) before the image can boot on hardware.
+ */
+
+#include <mem.h>
+#include <arm/armv7-r.dtsi>
+#include <zephyr/dt-bindings/interrupt-controller/arm-gic.h>
+
+/ {
+	/*
+	 * Memory map CONFIRMED from SSDK boards/jd9_ref/safety (the D9340
+	 * reference board, R5 safety domain):
+	 *   - R5/safety sees APB peripherals at 0xf000_0000 (= AP-view
+	 *     0x30xx_xxxx + 0xC000_0000); GIC at 0xf540_0000.
+	 *   - DDR R5-view base 0x3000_0000 (size 0xc000_0000).
+	 *   - R5 image link/load base CONFIG_MEM_BASE = 0x3720_0000,
+	 *     CONFIG_MEM_SIZE = 0x1000_0000 (reserved DDR window, linker
+	 *     scripts/gcc/ddr.ld: ". = MEMBASE", ENTRY(_start)).
+	 *   - R5 TCM R5-view 0x004b_0000 (size 0x5_0000).
+	 */
+	soc {
+		/*
+		 * No separate NV flash: the R5 image is RAM-resident (XIP=n),
+		 * loaded by the safety bootloader into the DDR window below. This
+		 * nominal flash0 only satisfies the zephyr,flash chosen node.
+		 */
+		flash0: flash@c0000000 {
+			compatible = "soc-nv-flash";
+			reg = <0xc0000000 DT_SIZE_M(8)>;
+		};
+
+		/* R5 safety image RAM: reserved DDR window @ CONFIG_MEM_BASE. */
+		sram0: memory@37200000 {
+			compatible = "mmio-sram";
+			reg = <0x37200000 DT_SIZE_M(256)>;
+		};
+
+		/*
+		 * R5 debug UART = UART10 on the MYIR MYD-JD9340 (app note:
+		 * 10_TX/10_RX). IP is DesignWare APB UART (SSDK
+		 * driver/kunlun/uart/dw_uart_drv), 16550-compatible -> Zephyr
+		 * "ns16550" driver applies (reg-shift = 2).
+		 * R5-view APB_UART10_BASE = 0xf04D0000 (CONFIRMED jd9_ref/safety
+		 * regs_base.h); IRQ UART10_INTR_NUM = 57 = SPI 25.
+		 * clk 80 MHz, 115200 8N1 (jd9_ref/safety console_uart_config; that
+		 * reference board's console is actually UART3 @ 0xf0110000 / IRQ 50
+		 * - if UART10 is silent on real HW, UART3 is the fallback).
+		 */
+		uart0: uart@f04d0000 {
+			compatible = "ns16550";
+			reg = <0xf04d0000 0x10000>;
+			reg-shift = <2>;
+			interrupts = <GIC_SPI 25 IRQ_TYPE_LEVEL IRQ_DEFAULT_PRIORITY>;
+			interrupt-names = "irq_0";
+			clock-frequency = <80000000>;
+			status = "disabled";
+		};
+
+		/*
+		 * System timer: sdrv_tmr TIMER2 (tick) + system counter (cycle).
+		 * CONFIRMED from jd9_ref/safety:
+		 *   TIMER2  R5-view 0xf0190000, OVF INTID 228 (= GIC_SPI 196),
+		 *           input clock 24 MHz (LF clock, div 1).
+		 *   SYS_CNT RW 0xf1410000 / RO 0xf1400000, 3 MHz.
+		 */
+		timer0: timer@f0190000 {
+			compatible = "semidrive,d9-tmr";
+			reg = <0xf0190000 0x1000>,
+			      <0xf1410000 0x1000>,
+			      <0xf1400000 0x1000>;
+			reg-names = "tmr", "syscnt_rw", "syscnt_ro";
+			interrupts = <GIC_SPI 196 IRQ_TYPE_LEVEL IRQ_DEFAULT_PRIORITY>;
+			clock-frequency = <24000000>;
+			syscnt-frequency = <3000000>;
+			status = "disabled";
+		};
+	};
+};

@@ -1,0 +1,16 @@
+# Copyright (c) 2026 ICP project
+# SPDX-License-Identifier: Apache-2.0
+
+if BOARD_MYD_JD9340
+
+config BUILD_OUTPUT_BIN
+	default y
+
+if USERSPACE
+
+config COMPILER_ISA_THUMB2
+	default n
+
+endif
+
+endif # BOARD_MYD_JD9340

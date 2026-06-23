@@ -1,0 +1,38 @@
+# Copyright (c) 2026 ICP project
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  SemiDrive D9 system timer. Uses an sdrv_tmr channel for the periodic tick
+  interrupt and the SemiDrive system counter (syscnt) as the free-running
+  cycle source for k_cycle_get.
+
+compatible: "semidrive,d9-tmr"
+
+include: base.yaml
+
+properties:
+  reg:
+    required: true
+    description: |
+      Three regions: the sdrv_tmr block, the syscnt read/write (control)
+      block, and the syscnt read-only (counter) block.
+
+  reg-names:
+    required: true
+    description: '"tmr", "syscnt_rw", "syscnt_ro"'
+
+  interrupts:
+    required: true
+    description: sdrv_tmr channel overflow interrupt.
+
+  clock-frequency:
+    type: int
+    required: true
+    description: sdrv_tmr counter input clock in Hz (drives the tick period).
+
+  syscnt-frequency:
+    type: int
+    required: true
+    description: |
+      System counter clock in Hz. Must equal CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC
+      because sys_clock_cycle_get_*() reads the syscnt.

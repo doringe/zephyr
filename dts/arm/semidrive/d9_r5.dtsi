@@ -1,0 +1,45 @@
+/*
+ * Copyright (c) 2026 ICP project
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * SemiDrive D9 Cortex-R5 safety-island overlay: CPU node + interrupt
+ * controller. Mirrors the structure of arm/xilinx/zynqmp_rpu.dtsi.
+ */
+
+#include <arm/semidrive/d9.dtsi>
+
+/ {
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		cpu@0 {
+			device_type = "cpu";
+			compatible = "arm,cortex-r5f";
+			reg = <0>;
+		};
+	};
+
+	soc {
+		interrupt-parent = <&gic>;
+
+		/*
+		 * Interrupt controller = ARM GICv2 (SSDK driver/kunlun/gic/arm_gic,
+		 * no GICv3/redistributor). CONFIRMED from jd9_ref/safety
+		 * irq_num.h: INT_BASE = GIC1_BASE, i.e. the R5 safety island uses
+		 * GIC1, R5-view base 0xf5400000 (regs_base.h). reg below uses the
+		 * GIC-400 v2 layout: GICD at +0x1000, GICC at +0x2000.
+		 * Note: SSDK IRQ numbers are absolute GIC INTIDs; subtract 32 for
+		 * the Zephyr GIC_SPI index (e.g. UART10 INTID 57 -> SPI 25).
+		 */
+		gic: interrupt-controller@f5401000 {
+			compatible = "arm,gic-v2", "arm,gic";
+			reg = <0xf5401000 0x1000>,   /* GICD */
+			      <0xf5402000 0x2000>;   /* GICC */
+			interrupt-controller;
+			#interrupt-cells = <4>;
+			status = "okay";
+		};
+	};
+};

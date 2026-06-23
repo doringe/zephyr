@@ -1,0 +1,5 @@
+# Copyright (c) 2026 ICP project
+# SPDX-License-Identifier: Apache-2.0
+
+config BOARD_MYD_JD9340
+	select SOC_SEMIDRIVE_D9_R5

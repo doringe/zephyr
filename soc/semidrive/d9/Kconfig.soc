@@ -1,0 +1,17 @@
+# Copyright (c) 2026 ICP project
+# SPDX-License-Identifier: Apache-2.0
+
+config SOC_SEMIDRIVE_D9
+	bool
+
+config SOC_SEMIDRIVE_D9_R5
+	bool
+	select SOC_SEMIDRIVE_D9
+	help
+	  SemiDrive D9 (D9340) Cortex-R5 safety island
+
+config SOC_FAMILY
+	default "semidrive_d9" if SOC_SEMIDRIVE_D9
+
+config SOC
+	default "d9_r5" if SOC_SEMIDRIVE_D9_R5

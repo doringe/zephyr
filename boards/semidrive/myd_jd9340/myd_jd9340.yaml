@@ -1,0 +1,10 @@
+identifier: myd_jd9340
+name: MYIR MYD-JD9340 (SemiDrive D9340 Cortex-R5)
+type: mcu
+arch: arm
+toolchain:
+  - zephyr
+  - gnuarmemb
+ram: 8192
+flash: 8192
+vendor: semidrive

@@ -1,0 +1,4 @@
+family:
+- name: semidrive_d9
+  socs:
+  - name: d9_r5

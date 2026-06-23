@@ -1,0 +1,29 @@
+# Copyright (c) 2026 ICP project
+# SPDX-License-Identifier: Apache-2.0
+
+if SOC_SEMIDRIVE_D9
+
+if SOC_SEMIDRIVE_D9_R5
+
+config NUM_IRQS
+	# D9 GIC1: timer INTIDs go up to ~240 (jd9_ref/safety irq_num.h).
+	default 256
+
+config SYS_CLOCK_HW_CYCLES_PER_SEC
+	# System counter (CONFIG_SDRV_SYSCNT) runs at 3 MHz on the D9 R5 safety
+	# island (jd9_ref/safety timer_cfg.c SYS_CNT clk_frq = 3000000). Used
+	# once a syscnt-based timer driver replaces SYS_CLOCK_EXISTS=n.
+	default 3000000
+
+endif # SOC_SEMIDRIVE_D9_R5
+
+# Workaround for not being able to have commas in macro arguments
+DT_CHOSEN_Z_FLASH := zephyr,flash
+
+config FLASH_SIZE
+	default $(dt_chosen_reg_size_int,$(DT_CHOSEN_Z_FLASH),0,K)
+
+config FLASH_BASE_ADDRESS
+	default $(dt_chosen_reg_addr_hex,$(DT_CHOSEN_Z_FLASH))
+
+endif # SOC_SEMIDRIVE_D9

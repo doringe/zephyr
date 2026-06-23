@@ -1,0 +1,11 @@
+# Copyright (c) 2026 ICP project
+# SPDX-License-Identifier: Apache-2.0
+
+config SEMIDRIVE_D9_TIMER
+	bool "SemiDrive D9 system timer"
+	default y
+	depends on DT_HAS_SEMIDRIVE_D9_TMR_ENABLED
+	help
+	  This option enables the SemiDrive D9 (D9340) Cortex-R5 system timer
+	  driver, providing the Zephyr system clock from an sdrv_tmr periodic
+	  tick interrupt and the system counter (syscnt) cycle source.

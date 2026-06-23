@@ -1,0 +1,5 @@
+board:
+  name: myd_jd9340
+  vendor: semidrive
+  socs:
+  - name: d9_r5
