@@ -9,6 +9,7 @@
 #include <zephyr/irq.h>
 #include <zephyr/kernel.h>
 #include <zephyr/sys/sys_io.h>
+#include <string.h>
 
 #define LOG_LEVEL CONFIG_MBOX_LOG_LEVEL
 #include <zephyr/logging/log.h>
@@ -87,29 +88,46 @@ static void ti_am64_mbox_isr(const struct device *dev)
 {
 	const struct ti_am64_mbox_config *cfg = dev->config;
 	struct ti_am64_mbox_data *data = dev->data;
+	uint32_t pending_ids = 0U;
+	static uint32_t isr_msg_ids;
+	struct mbox_msg msg;
 
 	if (!ti_am64_mbox_rx_pending(cfg)) {
 		return;
 	}
 
-	ti_am64_mbox_drain_rx_fifo(cfg);
+	while (ti_am64_mbox_read(cfg, MAILBOX_MSGSTATUS(cfg->rx_fifo)) != 0U) {
+		uint32_t id = ti_am64_mbox_read(cfg, MAILBOX_MESSAGE(cfg->rx_fifo));
+
+		if (id <= 1U) {
+			pending_ids |= BIT(id);
+		}
+	}
+
 	ti_am64_mbox_clear_rx_irq(cfg);
 
 	if (data->enabled[TI_AM64_MBOX_RX_CHANNEL] && data->cb[TI_AM64_MBOX_RX_CHANNEL]) {
+		isr_msg_ids = pending_ids;
+		msg.data = &isr_msg_ids;
+		msg.size = sizeof(isr_msg_ids);
 		data->cb[TI_AM64_MBOX_RX_CHANNEL](dev, TI_AM64_MBOX_RX_CHANNEL,
-						  data->user_data[TI_AM64_MBOX_RX_CHANNEL], NULL);
+						  data->user_data[TI_AM64_MBOX_RX_CHANNEL],
+						  &msg);
 	}
 }
 
 static int ti_am64_mbox_send(const struct device *dev, uint32_t channel, const struct mbox_msg *msg)
 {
 	const struct ti_am64_mbox_config *cfg = dev->config;
+	uint32_t payload = 0U;
 
 	if (channel != TI_AM64_MBOX_TX_CHANNEL) {
 		return -EINVAL;
 	}
 
-	if (msg != NULL && msg->size > 0U) {
+	if (msg != NULL && msg->data != NULL && msg->size >= sizeof(payload)) {
+		memcpy(&payload, msg->data, sizeof(payload));
+	} else if (msg != NULL && msg->size > 0U) {
 		return -ENOTSUP;
 	}
 
@@ -117,7 +135,7 @@ static int ti_am64_mbox_send(const struct device *dev, uint32_t channel, const s
 		return -EBUSY;
 	}
 
-	ti_am64_mbox_write(cfg, MAILBOX_MESSAGE(cfg->tx_fifo), 0U);
+	ti_am64_mbox_write(cfg, MAILBOX_MESSAGE(cfg->tx_fifo), payload);
 
 	return 0;
 }

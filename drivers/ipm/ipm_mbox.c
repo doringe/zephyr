@@ -30,9 +30,14 @@ static void ipm_mbox_callback(const struct device *mboxdev, mbox_channel_id_t ch
 {
 	const struct device *ipmdev = user_data;
 	struct ipm_mbox_data *ipm_mbox_data = ipmdev->data;
+	uint32_t ipm_id = channel_id;
 
 	if (ipm_mbox_data->callback != NULL) {
-		ipm_mbox_data->callback(ipmdev, ipm_mbox_data->user_data, channel_id,
+		if (data != NULL && data->data != NULL && data->size >= sizeof(uint32_t)) {
+			ipm_id = *(const uint32_t *)data->data;
+		}
+
+		ipm_mbox_data->callback(ipmdev, ipm_mbox_data->user_data, ipm_id,
 					data != NULL ? (void *)data->data : NULL);
 	}
 }
@@ -41,11 +46,18 @@ static int ipm_mbox_send(const struct device *ipmdev, int wait, uint32_t id,
 			 const void *data, int size)
 {
 	const struct ipm_mbox_config *config = ipmdev->config;
+	uint32_t id_payload = id;
+	struct mbox_msg message;
 
-	struct mbox_msg message = {
-		.data = data,
-		.size = size,
-	};
+	ARG_UNUSED(wait);
+
+	if (data != NULL && size > 0) {
+		message.data = data;
+		message.size = size;
+	} else {
+		message.data = &id_payload;
+		message.size = sizeof(id_payload);
+	}
 
 	return mbox_send_dt(&config->mbox_tx, &message);
 }
