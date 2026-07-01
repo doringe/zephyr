@@ -13,6 +13,8 @@ if SHELL_BACKENDS
 
 # Workaround for not being able to have commas in macro arguments
 DT_CHOSEN_Z_SHELL_UART := zephyr,shell-uart
+DT_CHOSEN_Z_SHELL_SHMEM_RX := zephyr,shell-shmem-rx
+DT_CHOSEN_Z_SHELL_SHMEM_TX := zephyr,shell-shmem-tx
 
 config SHELL_BACKEND_SERIAL
 	bool "Serial backend"
@@ -773,5 +775,73 @@ config SHELL_BACKEND_ADSP_MEMORY_WINDOW_POLL_INTERVAL
 	  to check for new commands.
 
 endif # SHELL_BACKEND_ADSP_MEMORY_WINDOW
+
+config SHELL_BACKEND_SHMEM
+	bool "DDR shared memory shell (Linux /dev/mem debug)"
+	depends on $(dt_chosen_enabled,$(DT_CHOSEN_Z_SHELL_SHMEM_RX)) && $(dt_chosen_enabled,$(DT_CHOSEN_Z_SHELL_SHMEM_TX))
+	select WINSTREAM
+	help
+	  Shell backend using sys_winstream buffers in DDR. A Linux host
+	  process maps the same physical addresses to provide a virtual
+	  serial console for remoteproc firmware (e.g. AM64 R5F).
+
+if SHELL_BACKEND_SHMEM
+
+config SHELL_BACKEND_SHMEM_PROMPT
+	string "Displayed prompt name"
+	default "r5:~$ "
+	help
+	  Prompt string for the shared-memory shell backend.
+
+config SHELL_BACKEND_SHMEM_POLL_INTERVAL
+	int "Poll interval (milliseconds)"
+	default 20
+	help
+	  How often the backend checks the Linux-to-R5 command stream.
+
+default-timeout = 100
+source "subsys/shell/Kconfig.template.shell_log_queue_timeout"
+
+default-size = 512
+source "subsys/shell/Kconfig.template.shell_log_queue_size"
+
+choice
+	prompt "Initial log level limit"
+	default SHELL_BACKEND_SHMEM_INIT_LOG_LEVEL_DEFAULT
+
+config SHELL_BACKEND_SHMEM_INIT_LOG_LEVEL_DEFAULT
+	bool "System limit (LOG_MAX_LEVEL)"
+
+config SHELL_BACKEND_SHMEM_INIT_LOG_LEVEL_DBG
+	bool "Debug"
+
+config SHELL_BACKEND_SHMEM_INIT_LOG_LEVEL_INF
+	bool "Info"
+
+config SHELL_BACKEND_SHMEM_INIT_LOG_LEVEL_WRN
+	bool "Warning"
+
+config SHELL_BACKEND_SHMEM_INIT_LOG_LEVEL_ERR
+	bool "Error"
+
+config SHELL_BACKEND_SHMEM_INIT_LOG_LEVEL_NONE
+	bool "None"
+
+endchoice
+
+config SHELL_BACKEND_SHMEM_INIT_LOG_LEVEL
+	int
+	default 0 if SHELL_BACKEND_SHMEM_INIT_LOG_LEVEL_NONE
+	default 1 if SHELL_BACKEND_SHMEM_INIT_LOG_LEVEL_ERR
+	default 2 if SHELL_BACKEND_SHMEM_INIT_LOG_LEVEL_WRN
+	default 3 if SHELL_BACKEND_SHMEM_INIT_LOG_LEVEL_INF
+	default 4 if SHELL_BACKEND_SHMEM_INIT_LOG_LEVEL_DBG
+	default 5 if SHELL_BACKEND_SHMEM_INIT_LOG_LEVEL_DEFAULT
+
+module = SHELL_BACKEND_SHMEM
+module-str = SHMEM shell backend
+source "subsys/logging/Kconfig.template.log_config"
+
+endif # SHELL_BACKEND_SHMEM
 
 endif # SHELL_BACKENDS

@@ -19,7 +19,11 @@
 _ASM_FILE_PROLOGUE
 
 SECTION_SUBSEC_FUNC(exc_vector_table,_vector_table_section,_vector_table)
+#if defined(CONFIG_SOC_SERIES_AM6X_R5)
+	ldr pc, =am64x_r5_atcm_reset     /*                   offset 0 */
+#else
 	ldr pc, =z_arm_reset             /*                   offset 0 */
+#endif
 	ldr pc, =z_arm_undef_instruction /* undef instruction offset 4 */
 	ldr pc, =z_arm_svc               /* svc               offset 8 */
 	ldr pc, =z_arm_prefetch_abort    /* prefetch abort offset  0xc */

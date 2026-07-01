@@ -49,6 +49,7 @@ GTEXT(soc_reset_hook)
  */
 SECTION_SUBSEC_FUNC(TEXT, _reset_section, z_arm_reset)
 SECTION_SUBSEC_FUNC(TEXT, _reset_section, __start)
+
 #if defined(CONFIG_AARCH32_ARMV8_R)
     /* Check if we are starting in HYP mode */
     mrs r0, cpsr
@@ -321,5 +322,4 @@ _primary_core:
 #endif
 
     bl z_arm_relocate_vector_table
-
     bx r4

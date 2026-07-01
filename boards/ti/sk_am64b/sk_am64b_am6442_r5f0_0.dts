@@ -1,0 +1,81 @@
+/*
+ * Copyright (c) 2026 ICP Project
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * SK-AM64B — Cortex-R5F Main domain Core 0.
+ *
+ * Linux remoteproc memory model (see ti_k3_common.c / k3_r5_adjust_tcm_sizes):
+ *   memory@a0000000 — IPC DMA pool (NOT for firmware segments)
+ *   memory@a0100000 — external code/data (15 MB, all PT_LOAD must land here)
+ *
+ * AM64 Split mode exposes only 32 KB ATCM at 0x0 — too small for full Zephyr.
+ * Main firmware is linked into memory@a0100000 (DDR carveout).
+ *
+ * Layout within memory@a0100000 (0xf00000 bytes):
+ *   0xa0100000  resource table    4 KB
+ *   0xa0101000  code + data       ~14.93 MB  (zephyr,sram)
+ *   0xa0fee000  zephyr log        64 KB      (RAM_CONSOLE / trace0)
+ *   0xa0ffe000  shell rx          4 KB
+ *   0xa0fff000  shell tx          4 KB
+ */
+
+/dts-v1/;
+
+#include <ti/am64x_main_r5.dtsi>
+
+/ {
+	model = "TI SK-AM64B";
+	compatible = "ti,sk-am64b";
+
+	chosen {
+		/* Code/data in DDR — not ATCM (32 KB limit in Split mode). */
+		zephyr,sram = &ddr_code;
+		zephyr,console = &uart0;
+		zephyr,ram-console = &trace_ddr;
+		zephyr,shell-shmem-rx = &shell_rx;
+		zephyr,shell-shmem-tx = &shell_tx;
+	};
+
+	cpus {
+		cpu@0 {
+			status = "okay";
+		};
+	};
+
+	rsc_table: memory@a0100000 {
+		compatible = "zephyr,memory-region", "mmio-sram";
+		reg = <0xa0100000 DT_SIZE_K(4)>;
+		zephyr,memory-region = "RSC_TABLE";
+	};
+
+	ddr_code: memory@a0101000 {
+		compatible = "mmio-sram";
+		reg = <0xa0101000 (DT_SIZE_M(15) - DT_SIZE_K(4) - DT_SIZE_K(64) - DT_SIZE_K(8))>;
+	};
+
+	trace_ddr: memory@a0fee000 {
+		compatible = "zephyr,memory-region", "mmio-sram";
+		reg = <0xa0fee000 DT_SIZE_K(64)>;
+		zephyr,memory-region = "RAM_CONSOLE";
+	};
+
+	shell_rx: memory@a0ffe000 {
+		compatible = "zephyr,memory-region", "mmio-sram";
+		reg = <0xa0ffe000 DT_SIZE_K(4)>;
+		zephyr,memory-region = "SHELL_RX";
+	};
+
+	shell_tx: memory@a0fff000 {
+		compatible = "zephyr,memory-region", "mmio-sram";
+		reg = <0xa0fff000 DT_SIZE_K(4)>;
+		zephyr,memory-region = "SHELL_TX";
+	};
+};
+
+&uart0 {
+	status = "disabled";
+};
+
+&main_timer8 {
+	status = "okay";
+};

@@ -411,6 +411,11 @@ void arm_core_mpu_configure_dynamic_mpu_regions(const struct z_arm_mpu_partition
 int z_arm_mpu_init(void)
 {
 	uint32_t r_index;
+#if defined(CONFIG_SOC_SERIES_AM6X_R5)
+	bool preserve_bootstrap_map = true;
+#else
+	bool preserve_bootstrap_map = false;
+#endif
 
 	if (mpu_config.num_regions > get_num_regions()) {
 		/* Attempt to configure more MPU regions than
@@ -429,7 +434,9 @@ int z_arm_mpu_init(void)
 
 	LOG_DBG("total region count: %d", get_num_regions());
 
-	arm_core_mpu_disable();
+	if (!preserve_bootstrap_map) {
+		arm_core_mpu_disable();
+	}
 
 #if defined(CONFIG_NOCACHE_MEMORY)
 	/* Clean and invalidate data cache if it is enabled and
@@ -451,9 +458,18 @@ int z_arm_mpu_init(void)
 	/* Architecture-specific configuration */
 	mpu_init();
 
-	/* Program fixed regions configured at SOC definition. */
-	for (r_index = 0U; r_index < mpu_config.num_regions; r_index++) {
-		region_init(r_index, &mpu_config.mpu_regions[r_index]);
+	/*
+	 * AM64x R5F reaches this path after an ATCM-resident stage0 bootstrap has
+	 * already installed the fixed ATCM/BTCM/DDR MPU map needed for DDR
+	 * execution. Rewriting those entries from DDR would momentarily disable the
+	 * currently executing region, so keep the bootstrap map live and only layer
+	 * any extra Zephyr regions on top.
+	 */
+	if (!preserve_bootstrap_map) {
+		/* Program fixed regions configured at SOC definition. */
+		for (r_index = 0U; r_index < mpu_config.num_regions; r_index++) {
+			region_init(r_index, &mpu_config.mpu_regions[r_index]);
+		}
 	}
 
 	/* Update the number of programmed MPU regions. */
@@ -470,7 +486,12 @@ int z_arm_mpu_init(void)
 		mpu_clear_region(i);
 	}
 
-	arm_core_mpu_enable();
+	if (!preserve_bootstrap_map) {
+		arm_core_mpu_enable();
+	} else {
+		barrier_dsync_fence_full();
+		barrier_isync_fence_full();
+	}
 
 	/* Program additional fixed flash region for null-pointer
 	 * dereferencing detection (debug feature)

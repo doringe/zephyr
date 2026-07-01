@@ -1,0 +1,6 @@
+board:
+  name: sk_am64b
+  full_name: SK-AM64B R5F Core 0
+  vendor: ti
+  socs:
+  - name: am6442

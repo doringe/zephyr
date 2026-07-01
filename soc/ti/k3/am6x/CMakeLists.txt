@@ -20,6 +20,9 @@ elseif(CONFIG_SOC_SERIES_AM6X_M4)
   set(SOC_LINKER_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/m4/linker.ld CACHE INTERNAL "")
 elseif(CONFIG_SOC_SERIES_AM6X_R5)
   zephyr_sources(r5/soc.c)
+  zephyr_sources(r5/atcm_boot.S)
+  zephyr_linker_sources(ROM_START SORT_KEY 0x0z_am64x_r5_atcm_boot r5/atcm_boot.ld)
+  zephyr_sources_ifdef(CONFIG_ARM_MPU r5/mpu_regions.c)
 
   zephyr_include_directories(r5)
 

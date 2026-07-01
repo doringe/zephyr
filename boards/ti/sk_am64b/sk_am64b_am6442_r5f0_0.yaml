@@ -1,0 +1,8 @@
+identifier: sk_am64b/am6442/r5f0_0
+name: TI SK-AM64B R5F Core 0
+type: mcu
+arch: arm
+toolchain:
+  - zephyr
+ram: 64
+vendor: ti

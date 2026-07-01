@@ -10,6 +10,7 @@ family:
     - name: am6442
       cpuclusters:
       - name: m4
+      - name: r5f0_0
     - name: j721e
       cpuclusters:
       - name: main_r5f0_0
