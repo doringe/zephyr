@@ -1,0 +1,41 @@
+description: |
+  TI AM64 mailbox controller as Zephyr MBOX.
+
+  This binding models one remote-side mailbox link pair on AM64x. The driver
+  exposes two logical channels through the standard Zephyr MBOX API:
+
+  - channel 0: transmit kick
+  - channel 1: receive kick
+
+  The mailbox is used in signalling mode. The current AM64x R5 use case is the
+  Linux remoteproc/OpenAMP static-vrings notify path.
+
+compatible: "ti,am64-mailbox"
+
+include: [base.yaml, mailbox-controller.yaml]
+
+properties:
+  reg:
+    required: true
+
+  interrupts:
+    required: true
+
+  ti,tx-fifo:
+    type: int
+    required: true
+    description: FIFO index used when this core sends kicks.
+
+  ti,rx-fifo:
+    type: int
+    required: true
+    description: FIFO index used when this core receives kicks.
+
+  ti,user-id:
+    type: int
+    required: true
+    description: |
+      Mailbox user/output index wired to the local core interrupt input.
+
+mbox-cells:
+  - channel

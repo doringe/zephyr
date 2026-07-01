@@ -74,4 +74,22 @@
 		interrupt-parent = <&vim>;
 		status = "disabled";
 	};
+
+	/*
+	 * MAIN mailbox cluster 2 — Linux A53 <-> MAIN R5FSS0 (remoteproc0).
+	 * Cluster users: r5f0_0 (0), r5f0_1 (1), a53 (2).
+	 * Linux mbox-main-r5fss0-core0 uses usr-id 2; R5FSS0 core0 uses usr-id 0.
+	 * R5: TX fifo 0, RX fifo 1, user-id 0, VIM IRQ 98.
+	 */
+	mailbox0_cluster2: mailbox@29020000 {
+		compatible = "ti,am64-mailbox";
+		reg = <0x29020000 0x200>;
+		interrupts = <0 98 IRQ_TYPE_LEVEL IRQ_DEFAULT_PRIORITY>;
+		interrupt-parent = <&vim>;
+		#mbox-cells = <1>;
+		ti,tx-fifo = <0>;
+		ti,rx-fifo = <1>;
+		ti,user-id = <0>;
+		status = "disabled";
+	};
 };

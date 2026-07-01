@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config MBOX_TI_AM64
+	bool "TI AM64 mailbox driver"
+	default y
+	depends on DT_HAS_TI_AM64_MAILBOX_ENABLED
+	depends on SOC_SERIES_AM6X_R5
+	help
+	  Minimal TI AM64 mailbox driver for the MAIN R5 remote side.

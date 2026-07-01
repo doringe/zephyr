@@ -21,6 +21,7 @@
 
 /dts-v1/;
 
+#include <zephyr/dt-bindings/memory-attr/memory-attr-arm.h>
 #include <ti/am64x_main_r5.dtsi>
 
 / {
@@ -32,8 +33,8 @@
 		zephyr,sram = &ddr_code;
 		zephyr,console = &uart0;
 		zephyr,ram-console = &trace_ddr;
-		zephyr,shell-shmem-rx = &shell_rx;
-		zephyr,shell-shmem-tx = &shell_tx;
+		zephyr,ipc_shm = &ipc_shm;
+		zephyr,ipc = &ipm0;
 	};
 
 	cpus {
@@ -59,6 +60,13 @@
 		zephyr,memory-region = "RAM_CONSOLE";
 	};
 
+	ipc_shm: memory@a0000000 {
+		compatible = "zephyr,memory-region";
+		reg = <0xa0000000 DT_SIZE_M(1)>;
+		zephyr,memory-region = "IPC_SHM";
+		zephyr,memory-attr = <( DT_MEM_ARM(ATTR_MPU_RAM_NOCACHE) )>;
+	};
+
 	shell_rx: memory@a0ffe000 {
 		compatible = "zephyr,memory-region", "mmio-sram";
 		reg = <0xa0ffe000 DT_SIZE_K(4)>;
@@ -70,6 +78,13 @@
 		reg = <0xa0fff000 DT_SIZE_K(4)>;
 		zephyr,memory-region = "SHELL_TX";
 	};
+
+	ipm0: mailbox-ipm {
+		compatible = "zephyr,mbox-ipm";
+		mboxes = <&mailbox0_cluster2 0>, <&mailbox0_cluster2 1>;
+		mbox-names = "tx", "rx";
+		status = "okay";
+	};
 };
 
 &uart0 {
@@ -77,5 +92,9 @@
 };
 
 &main_timer8 {
+	status = "okay";
+};
+
+&mailbox0_cluster2 {
 	status = "okay";
 };
