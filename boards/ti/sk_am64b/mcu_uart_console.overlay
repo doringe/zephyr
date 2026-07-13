@@ -1,0 +1,44 @@
+/*
+ * Enable MCU_UART0 as the Zephyr console on SK-AM64B J11 CP2105 port 2.
+ *
+ * Notes:
+ * - TI K3 pinctrl driver in this Zephyr tree uses the node label `pinctrl`
+ *   as a singleton, so repoint it to the MCU/WKUP pinctrl base when using
+ *   MCU-domain pads.
+ * - MCU_UART0 on this board needs a 96 MHz input clock for an actual
+ *   115200 baud console on the host side.
+ * - SK-AM64B: TX pad 0x2c, RX pad 0x28 (verified via loopback + RX poll)
+ */
+
+#include <zephyr/dt-bindings/pinctrl/ti-k3-pinctrl.h>
+
+&pinctrl {
+	reg = <0x4084000 0x84>;
+
+	mcu_uart0_rx_default: mcu_uart0_rx_default {
+		pinmux = <K3_PINMUX(0x0028, PIN_INPUT, MUX_MODE_0)>;
+	};
+
+	mcu_uart0_tx_default: mcu_uart0_tx_default {
+		pinmux = <K3_PINMUX(0x002c, PIN_OUTPUT, MUX_MODE_0)>;
+	};
+};
+
+/ {
+	chosen {
+		zephyr,console = &mcu_uart0;
+		zephyr,shell-uart = &mcu_uart0;
+	};
+};
+
+&mcu_uart0 {
+	status = "okay";
+	clock-frequency = <96000000>;
+	current-speed = <115200>;
+	pinctrl-0 = <&mcu_uart0_rx_default &mcu_uart0_tx_default>;
+	pinctrl-names = "default";
+};
+
+&uart0 {
+	status = "disabled";
+};

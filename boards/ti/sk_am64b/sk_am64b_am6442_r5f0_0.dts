@@ -13,10 +13,10 @@
  *
  * Layout within memory@a0100000 (0xf00000 bytes):
  *   0xa0100000  resource table    4 KB
- *   0xa0101000  code + data       ~14.93 MB  (zephyr,sram)
+ *   0xa0101000  code + data       ~14.94 MB  (zephyr,sram)
  *   0xa0fee000  zephyr log        64 KB      (RAM_CONSOLE / trace0)
- *   0xa0ffe000  shell rx          4 KB
- *   0xa0fff000  shell tx          4 KB
+ *
+ * Remote shell uses RPMSG (icp-rpmsg-ctrl); legacy shmem shell regions removed.
  */
 
 /dts-v1/;
@@ -51,7 +51,7 @@
 
 	ddr_code: memory@a0101000 {
 		compatible = "mmio-sram";
-		reg = <0xa0101000 (DT_SIZE_M(15) - DT_SIZE_K(4) - DT_SIZE_K(64) - DT_SIZE_K(8))>;
+		reg = <0xa0101000 (DT_SIZE_M(15) - DT_SIZE_K(4) - DT_SIZE_K(64))>;
 	};
 
 	trace_ddr: memory@a0fee000 {
@@ -65,18 +65,6 @@
 		reg = <0xa0000000 DT_SIZE_M(1)>;
 		zephyr,memory-region = "IPC_SHM";
 		zephyr,memory-attr = <( DT_MEM_ARM(ATTR_MPU_RAM_NOCACHE) )>;
-	};
-
-	shell_rx: memory@a0ffe000 {
-		compatible = "zephyr,memory-region", "mmio-sram";
-		reg = <0xa0ffe000 DT_SIZE_K(4)>;
-		zephyr,memory-region = "SHELL_RX";
-	};
-
-	shell_tx: memory@a0fff000 {
-		compatible = "zephyr,memory-region", "mmio-sram";
-		reg = <0xa0fff000 DT_SIZE_K(4)>;
-		zephyr,memory-region = "SHELL_TX";
 	};
 
 	ipm0: mailbox-ipm {
@@ -97,4 +85,20 @@
 
 &mailbox0_cluster2 {
 	status = "okay";
+};
+
+/*
+ * CPSW3G NUSS — external Ethernet (J5 port1 / J6 port2).
+ * Runtime port number is CONFIG_CPSW_NUSS_PORT_NUM (Kconfig); ti,cpsw-port here
+ * is documentation-only — eth_cpsw_nuss.c uses Kconfig, not this property.
+ * Requires icp-cpsw-handoff.sh (full mode today).
+ */
+/ {
+	cpsw_ethercat: cpsw-ethercat@8000000 {
+		compatible = "ti,am642-cpsw-ethercat-port";
+		reg = <0x08000000 0x200000>;
+		ti,cpsw-port = <2>;
+		local-mac-address = [ 00 11 22 33 44 55 ];
+		status = "okay";
+	};
 };

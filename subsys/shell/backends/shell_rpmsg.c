@@ -5,6 +5,12 @@
  */
 
 #include <zephyr/shell/shell_rpmsg.h>
+#include <openamp/rpmsg_virtio.h>
+
+#define SHELL_RPMSG_HDR_SIZE 16U
+#define SHELL_RPMSG_MAX_PAYLOAD (RPMSG_BUFFER_SIZE - SHELL_RPMSG_HDR_SIZE)
+#define SHELL_RPMSG_SEND_RETRIES 8
+#define SHELL_RPMSG_SEND_RETRY_MS 2
 
 SHELL_RPMSG_DEFINE(shell_transport_rpmsg);
 SHELL_DEFINE(shell_rpmsg, CONFIG_SHELL_PROMPT_RPMSG, &shell_transport_rpmsg,
@@ -98,6 +104,58 @@ static int enable(const struct shell_transport *transport, bool blocking)
 	return 0;
 }
 
+static bool shell_rpmsg_retryable(int ret)
+{
+	return ret == RPMSG_ERR_NO_BUFF || ret == RPMSG_ERR_NO_MEM;
+}
+
+static int shell_rpmsg_send_chunk(struct shell_rpmsg *sh_rpmsg, const void *data,
+				  size_t length)
+{
+	if (sh_rpmsg->blocking) {
+		return rpmsg_send(&sh_rpmsg->ept, data, (int)length);
+	}
+
+	return rpmsg_trysend(&sh_rpmsg->ept, data, (int)length);
+}
+
+static int shell_rpmsg_send_all(struct shell_rpmsg *sh_rpmsg, const void *data,
+				size_t length)
+{
+	const uint8_t *p = data;
+	size_t sent = 0;
+
+	while (sent < length) {
+		size_t chunk = length - sent;
+		int ret = -1;
+
+		if (chunk > SHELL_RPMSG_MAX_PAYLOAD) {
+			chunk = SHELL_RPMSG_MAX_PAYLOAD;
+		}
+
+		for (int attempt = 0; attempt <= SHELL_RPMSG_SEND_RETRIES; attempt++) {
+			ret = shell_rpmsg_send_chunk(sh_rpmsg, p + sent, chunk);
+			if (ret >= 0) {
+				break;
+			}
+			if (!shell_rpmsg_retryable(ret)) {
+				return ret;
+			}
+			if (attempt < SHELL_RPMSG_SEND_RETRIES) {
+				k_msleep(SHELL_RPMSG_SEND_RETRY_MS);
+			}
+		}
+
+		if (ret < 0) {
+			return ret;
+		}
+
+		sent += chunk;
+	}
+
+	return (int)length;
+}
+
 static int write(const struct shell_transport *transport,
 		 const void *data, size_t length, size_t *cnt)
 {
@@ -110,11 +168,7 @@ static int write(const struct shell_transport *transport,
 		return -ENODEV;
 	}
 
-	if (sh_rpmsg->blocking) {
-		ret = rpmsg_send(&sh_rpmsg->ept, data, (int)length);
-	} else {
-		ret = rpmsg_trysend(&sh_rpmsg->ept, data, (int)length);
-	}
+	ret = shell_rpmsg_send_all(sh_rpmsg, data, length);
 
 	/* Set TX ready in any case, as we have no way to recover otherwise */
 	sh_rpmsg->shell_handler(SHELL_TRANSPORT_EVT_TX_RDY, sh_rpmsg->shell_context);
@@ -123,7 +177,7 @@ static int write(const struct shell_transport *transport,
 		return ret;
 	}
 
-	*cnt = (size_t)ret;
+	*cnt = length;
 
 	return 0;
 }

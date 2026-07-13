@@ -12,6 +12,10 @@
  * AM64x R5F uses the ARMv7-R MPU model, so regions must be power-of-two sized
  * and aligned to their size.
  *
+ * PERIPH must cover DMASS secure-proxy (0x4a400000 RT/SCFG, 0x4d000000 data)
+ * as well as CPSW/Ringacc (0x08xxxxxx, 0x48xxxxxx). 1 GB (0x0..0x3fffffff)
+ * stops below 0x4a000000 and causes R5 MMIO hangs on TISCI.
+ *
  * DDR is first configured by the ATCM boot stub (atcm_boot.S) before the DDR
  * jump.  This table keeps the same fixed regions when z_arm_mpu_init()
  * reprograms and clears the MPU during normal Zephyr startup.
@@ -48,7 +52,7 @@ static const struct arm_mpu_region mpu_regions[] = {
 	{
 		.name = "PERIPH",
 		.base = AM64X_R5_PERIPH_BASE,
-		.size = REGION_1G,
+		.size = REGION_2G,
 		.attr = REGION_DEVICE_XN_ATTR,
 	},
 	{

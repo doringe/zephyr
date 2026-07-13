@@ -1,0 +1,7 @@
+/*
+ * Align DTS ti,cpsw-port with prj_cpsw_full_port1.conf (port1 / J5).
+ * Runtime still uses CONFIG_CPSW_NUSS_PORT_NUM; this avoids #warning at build.
+ */
+&cpsw_ethercat {
+	ti,cpsw-port = <1>;
+};

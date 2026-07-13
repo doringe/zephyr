@@ -26,7 +26,7 @@ _ASM_FILE_PROLOGUE
 #define AM64X_R5_ATTR_RWX_NOCACHE	0x00000108
 #define AM64X_R5_ATTR_DEVICE_XN		0x00001110
 
-#define AM64X_R5_SIZE_1G_ENABLE		0x0000003b
+#define AM64X_R5_SIZE_2G_ENABLE		0x0000003d
 #define AM64X_R5_SIZE_32K_ENABLE	0x0000001d
 #define AM64X_R5_SIZE_64K_ENABLE	0x0000001f
 #define AM64X_R5_SIZE_16M_ENABLE	0x0000002f
@@ -38,11 +38,11 @@ _ASM_FILE_PROLOGUE
 	.global am64x_r5_atcm_reset
 	.type am64x_r5_atcm_reset, %function
 am64x_r5_atcm_reset:
-	/* Region 0: low peripheral window as device/XN, including the ATCM alias. */
+	/* Region 0: peripheral window (incl. DMASS sec-proxy @ 0x4a/0x4d). */
 	mov	r0, #0
 	ldr	r1, =0x00000000
 	ldr	r2, =AM64X_R5_ATTR_DEVICE_XN
-	ldr	r3, =AM64X_R5_SIZE_1G_ENABLE
+	ldr	r3, =AM64X_R5_SIZE_2G_ENABLE
 	bl	am64x_r5_atcm_region
 
 	/* Region 1: ATCM 0x0, overrides region 0 and stays executable. */

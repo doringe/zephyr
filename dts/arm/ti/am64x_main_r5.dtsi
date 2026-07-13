@@ -56,6 +56,21 @@
 		status = "okay";
 	};
 
+	mcu_uart0: uart@4a00000 {
+		compatible = "ns16550";
+		reg = <0x04a00000 0x200>;
+		clock-frequency = <48000000>;
+		/*
+		 * Main R5F view of MCU domain MCU_UART0 (SK-AM64B J11 / CP2105 port 2).
+		 * VIM line: estimate from MAIN_UART0 (GIC178->VIM210); verify on board.
+		 */
+		interrupts = <0 217 IRQ_TYPE_LEVEL IRQ_DEFAULT_PRIORITY>;
+		interrupt-parent = <&vim>;
+		reg-shift = <2>;
+		status = "disabled";
+	};
+
+	/* MAIN_UART0 — shares J11 port 1 with Linux; do not use for R5 console. */
 	uart0: uart@2800000 {
 		compatible = "ns16550";
 		reg = <0x02800000 0x200>;
